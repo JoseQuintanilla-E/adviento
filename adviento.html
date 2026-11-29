@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c1226">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Adviento">
+<title>Nuestro calendario de adviento</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --noche1: #0c1226;
+    --noche2: #1a2347;
+    --ambar: #ffd27a;
+    --crema: #f6ecd9;
+    --borde: #2f3d70;
+    --tarjeta: rgba(255,255,255,0.05);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--crema);
+    font-family: "Nunito", system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(255,210,122,0.07), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(120,150,255,0.08), transparent 45%),
+      linear-gradient(160deg, var(--noche1), var(--noche2));
+    background-attachment: fixed;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  .pagina { max-width: 780px; margin: 0 auto; padding: 28px 16px 90px; }
+  header { text-align: center; margin-bottom: 18px; }
+  .sobre { margin: 0; letter-spacing: 0.25em; text-transform: uppercase; font-size: 0.75rem; color: var(--ambar); }
+  h1 {
+    margin: 6px 0 4px;
+    font-family: "Cormorant Garamond", serif;
+    font-style: italic; font-weight: 600;
+    font-size: clamp(2rem, 8vw, 3.2rem);
+    line-height: 1.1;
+  }
+  .sub { margin: 0; font-family: "Cormorant Garamond", serif; font-style: italic; font-size: 1.2rem; opacity: 0.85; }
+
+  .mensaje {
+    text-align: center;
+    margin: 18px auto 20px;
+    padding: 14px 16px;
+    max-width: 520px;
+    border: 1px solid var(--borde);
+    border-radius: 14px;
+    background: var(--tarjeta);
+    font-family: "Cormorant Garamond", serif;
+    font-style: italic; font-size: 1.3rem;
+  }
+  .mensaje strong { color: var(--ambar); font-weight: 600; }
+  #aviso { text-align: center; margin-bottom: 16px; }
+
+  .rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 10px;
+  }
+  .casilla {
+    position: relative;
+    aspect-ratio: 1;
+    border: 1px solid var(--borde);
+    border-radius: 14px;
+    background: var(--tarjeta);
+    color: var(--crema);
+    font-family: "Cormorant Garamond", serif;
+    font-style: italic; font-weight: 600;
+    font-size: clamp(1.8rem, 6.5vw, 2.6rem);
+    cursor: pointer;
+    transform-origin: left center;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.15s, background 0.2s;
+  }
+  .casilla:hover { background: rgba(255,255,255,0.1); }
+  .casilla:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
+  .casilla.futura { opacity: 0.5; }
+  .casilla.vacia { border-style: dashed; border-color: var(--ambar); }
+  .casilla.vista::after {
+    content: "★";
+    position: absolute; top: 5px; right: 8px;
+    font-size: 0.85rem; font-style: normal;
+    font-family: "Nunito", sans-serif;
+    color: var(--ambar);
+  }
+  .casilla.hoy {
+    border-color: var(--ambar);
+    color: var(--ambar);
+    box-shadow: 0 0 16px rgba(255,210,122,0.55);
+    animation: brillo 2.4s ease-in-out infinite;
+  }
+  .casilla.abriendo { animation: puerta 0.42s ease-in forwards; }
+  .casilla.sacude { animation: sacudir 0.5s ease; }
+  @keyframes brillo {
+    0%, 100% { box-shadow: 0 0 10px rgba(255,210,122,0.35); }
+    50% { box-shadow: 0 0 24px rgba(255,210,122,0.8); }
+  }
+  @keyframes puerta {
+    0% { transform: perspective(500px) rotateY(0deg); }
+    100% { transform: perspective(500px) rotateY(-80deg); opacity: 0.4; }
+  }
+  @keyframes sacudir {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-7px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 70px;
+    transform: translateX(-50%) translateY(10px);
+    max-width: 88vw;
+    padding: 12px 18px;
+    border: 1px solid var(--ambar);
+    border-radius: 12px;
+    background: var(--noche2);
+    color: var(--crema);
+    text-align: center;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    z-index: 5;
+  }
+  #toast.mostrar { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .btnCreador {
+    position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+    padding: 6px 12px;
+    border: 1px solid var(--borde); border-radius: 999px;
+    background: rgba(12,18,38,0.7);
+    color: var(--crema);
+    font-family: "Nunito", sans-serif; font-size: 0.75rem;
+    opacity: 0.5; cursor: pointer;
+  }
+  .btnCreador:hover { opacity: 1; }
+
+  .banner {
+    position: sticky; top: 0; z-index: 4;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px;
+    padding: 10px 12px;
+    background: var(--ambar); color: #1a2347;
+    font-weight: 700; font-size: 0.9rem; text-align: center;
+  }
+  .banner .boton { padding: 6px 12px; font-size: 0.85rem; background: #1a2347; color: var(--ambar); border-color: #1a2347; }
+
+  /* Ventanas */
+  dialog {
+    border: 1px solid var(--borde);
+    border-radius: 18px;
+    background: linear-gradient(160deg, #141c3a, #1a2347);
+    color: var(--crema);
+    padding: 0;
+  }
+  dialog::backdrop { background: rgba(5,8,20,0.78); }
+  #visor { width: min(92vw, 520px); max-height: 88vh; }
+  #visor[open] { display: flex; flex-direction: column; animation: aparece 0.3s ease; }
+  #panel { width: min(92vw, 500px); max-height: 90vh; overflow: auto; padding: 22px 20px; }
+  @keyframes aparece { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+
+  .contenido { flex: 1; overflow-y: auto; padding: 26px 22px 18px; text-align: center; }
+  .numero { margin: 0; font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 600; font-size: 4rem; line-height: 1; color: var(--ambar); }
+  .fecha { margin: 2px 0 12px; font-size: 0.85rem; letter-spacing: 0.08em; opacity: 0.8; }
+  .etiqueta {
+    display: inline-block; margin-bottom: 12px;
+    padding: 4px 12px;
+    border: 1px solid var(--borde); border-radius: 999px;
+    font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ambar);
+  }
+  .titulo { margin: 4px 0 12px; font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 600; font-size: 1.9rem; line-height: 1.15; }
+  .foto { display: block; max-width: 100%; max-height: 50vh; margin: 8px auto 14px; border-radius: 12px; border: 1px solid var(--borde); }
+  .texto { margin: 8px 0 14px; font-family: "Cormorant Garamond", serif; font-style: italic; font-size: 1.4rem; line-height: 1.35; white-space: pre-wrap; text-align: left; }
+  .vacio { opacity: 0.7; font-style: italic; }
+  .cancion {
+    display: inline-block; margin: 6px 0 10px;
+    padding: 12px 20px; border-radius: 999px;
+    background: var(--ambar); color: #1a2347;
+    text-decoration: none; font-weight: 700;
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px 14px; border-top: 1px solid var(--borde); }
+  .flecha {
+    width: 64px; height: 52px;
+    border: 1px solid var(--borde); border-radius: 14px;
+    background: var(--tarjeta); color: var(--ambar);
+    font-size: 2.2rem; line-height: 1; cursor: pointer;
+  }
+  .flecha:disabled { opacity: 0.25; cursor: default; }
+  .cerrar { padding: 12px 22px; border: 1px solid var(--borde); border-radius: 999px; background: transparent; color: var(--crema); font-family: "Nunito", sans-serif; font-size: 0.95rem; cursor: pointer; }
+
+  /* Panel creador */
+  #panel h2 { margin: 0 0 8px; font-family: "Cormorant Garamond", serif; font-style: italic; font-weight: 600; font-size: 1.8rem; }
+  .ayuda { margin: 0 0 12px; opacity: 0.85; font-size: 0.95rem; line-height: 1.4; }
+  .caja { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 12px; background: var(--tarjeta); font-size: 0.92rem; line-height: 1.4; }
+  .caja b { color: var(--ambar); }
+  .etq { display: block; margin: 12px 0 4px; font-size: 0.85rem; font-weight: 700; color: var(--ambar); }
+  .campo {
+    width: 100%; padding: 10px 12px;
+    border: 1px solid var(--borde); border-radius: 10px;
+    background: rgba(0,0,0,0.25); color: var(--crema);
+    font-family: "Nunito", sans-serif; font-size: 16px;
+  }
+  textarea.campo { resize: vertical; min-height: 110px; }
+  .botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .boton {
+    padding: 11px 18px;
+    border: 1px solid var(--ambar); border-radius: 999px;
+    background: var(--ambar); color: #1a2347;
+    font-family: "Nunito", sans-serif; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+  }
+  .boton.sec { background: transparent; color: var(--ambar); }
+  .boton:disabled { opacity: 0.5; cursor: default; }
+  .msg { min-height: 1.2em; margin: 10px 0 0; color: #ffb3a6; font-size: 0.92rem; }
+  .msg.bien { color: #b8f0c0; }
+  .previa { display: block; max-width: 140px; margin: 6px 0; border-radius: 8px; border: 1px solid var(--borde); }
+  .chk { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: 0.9rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="banner" class="banner" hidden></div>
+
+<main class="pagina">
+  <header>
+    <p class="sobre">Para ti</p>
+    <h1>Nuestro calendario de adviento</h1>
+    <p class="sub">Una sorpresa cada día de diciembre</p>
+  </header>
+
+  <section id="mensaje" class="mensaje" aria-live="polite">Cargando…</section>
+  <div id="aviso" hidden><button id="reintentar" class="boton" type="button">Reintentar</button></div>
+
+  <section id="rejilla" class="rejilla" aria-label="Casillas de diciembre"></section>
+</main>
+
+<button id="btnCreador" class="btnCreador" type="button">Modo creador</button>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="visor" aria-label="Contenido del día">
+  <div id="contenido" class="contenido"></div>
+  <div class="nav">
+    <button id="ant" class="flecha" type="button" aria-label="Día anterior">‹</button>
+    <button id="cerrar" class="cerrar" type="button">Cerrar</button>
+    <button id="sig" class="flecha" type="button" aria-label="Día siguiente">›</button>
+  </div>
+</dialog>
+
+<dialog id="panel" aria-label="Modo creador">
+  <div id="panelCont"></div>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+
+  // ====== AQUÍ VA EL ENLACE DE TU SCRIPT ======
+  var API_URL = "https://script.google.com/macros/s/AKfycbywb9lSSCfQUbmJ-OZFGSyKYK_IUHbi0_XNg5xzbPNMT1ckhvcUiY80p1rnSbLYG6jEUg/exec";
+  // ============================================
+
+  var ANIO = 2026;
+  var LLAVE = "adviento2026_vistos";
+
+  var estado = { hasta: 0, fin: false, hoy: "", dias: {}, cargado: false };
+  var modoCreador = false;
+  var verTodos = false;
+  var claveCreador = "";
+  var todos = {};
+  var vistos = {};
+  var diaActual = 0;
+  var temporizadorToast = null;
+
+  var reducir = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, clase, texto) {
+    var e = document.createElement(tag);
+    if (clase) e.className = clase;
+    if (texto !== undefined && texto !== null) e.textContent = texto;
+    return e;
+  }
+  function tiene(x) {
+    if (!x) return false;
+    return [x.titulo, x.texto, x.foto, x.cancion].some(function (s) {
+      return s && String(s).trim() !== "";
+    });
+  }
+
+  // ---------- Estrellas (localStorage) ----------
+  function cargarVistos() {
+    try {
+      var t = localStorage.getItem(LLAVE);
+      if (t) {
+        var a = JSON.parse(t);
+        if (Array.isArray(a)) a.forEach(function (d) { vistos[d] = true; });
+      }
+    } catch (e) {}
+  }
+  function guardarVistos() {
+    try {
+      localStorage.setItem(LLAVE, JSON.stringify(Object.keys(vistos).map(Number)));
+    } catch (e) {}
+  }
+
+  // ---------- Comunicación con el script ----------
+  function post(obj) {
+    return fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(obj)
+    }).then(function (r) { return r.json(); });
+  }
+
+  function cargar() {
+    return fetch(API_URL + "?vista=adviento&t=" + Date.now())
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.dias) throw new Error("respuesta");
+        estado.hasta = d.abiertoHasta || 0;
+        estado.fin = !!d.fin;
+        estado.hoy = d.hoy || "";
+        estado.dias = {};
+        d.dias.forEach(function (x) { estado.dias[x.dia] = x; });
+        estado.cargado = true;
+        $("aviso").hidden = true;
+        dibujar();
+      })
+      .catch(function () {
+        if (!estado.cargado) {
+          $("mensaje").textContent = "No pude cargar el calendario. Revisa tu internet e inténtalo de nuevo.";
+          $("aviso").hidden = false;
+        }
+      });
+  }
+
+  // ---------- Dibujar ----------
+  function diasFaltan() {
+    var p = String(estado.hoy).split("-");
+    if (p.length !== 3) return null;
+    var h = Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    var t = Date.UTC(ANIO, 11, 1);
+    return Math.round((t - h) / 86400000);
+  }
+
+  function dibujarMensaje() {
+    var m = $("mensaje");
+    m.textContent = "";
+    if (estado.fin) {
+      m.appendChild(el("strong", null, "Feliz año nuevo"));
+      m.appendChild(document.createTextNode(". Gracias por cada día."));
+    } else if (estado.hasta === 0) {
+      var n = diasFaltan();
+      if (n === null || n <= 0) {
+        m.textContent = "Muy pronto se abre la primera casilla.";
+      } else if (n === 1) {
+        m.appendChild(el("strong", null, "Falta 1 día"));
+        m.appendChild(document.createTextNode(" para abrir la primera casilla"));
+      } else {
+        m.appendChild(el("strong", null, "Faltan " + n + " días"));
+        m.appendChild(document.createTextNode(" para abrir la primera casilla"));
+      }
+    } else {
+      m.appendChild(document.createTextNode("Hoy toca la casilla del "));
+      m.appendChild(el("strong", null, String(estado.hasta)));
+      m.appendChild(document.createTextNode(". Ábrela con cariño."));
+    }
+  }
+
+  function dibujar() {
+    var rej = $("rejilla");
+    rej.textContent = "";
+    for (var d = 1; d <= 31; d++) {
+      (function (d) {
+        var abierta = verTodos || d <= estado.hasta;
+        var x = verTodos ? todos[d] : estado.dias[d];
+        var b = el("button", "casilla", String(d));
+        b.type = "button";
+        b.setAttribute("data-dia", String(d));
+        if (!abierta) b.classList.add("futura");
+        if (!estado.fin && estado.hasta >= 1 && d === estado.hasta) b.classList.add("hoy");
+        if (verTodos && !tiene(x)) b.classList.add("vacia");
+        if (abierta && vistos[d] && !modoCreador) b.classList.add("vista");
+        b.setAttribute("aria-label", "Casilla del " + d + " de diciembre" + (abierta ? "" : ", todavía cerrada"));
+        b.addEventListener("click", function () { tocar(d, b); });
+        rej.appendChild(b);
+      })(d);
+    }
+    dibujarMensaje();
+    actualizarBanner();
+  }
+
+  function actualizarBanner() {
+    var b = $("banner");
+    b.textContent = "";
+    if (!modoCreador) { b.hidden = true; return; }
+    b.hidden = false;
+    b.appendChild(el("span", null, verTodos
+      ? "Modo creador: ves las 31 casillas como las vería ella."
+      : "Modo creador activo. La página no se actualiza sola."));
+    var e = el("button", "boton", "Editar un día");
+    e.type = "button";
+    e.addEventListener("click", function () { preguntarDia(""); });
+    b.appendChild(e);
+    if (!verTodos) {
+      var v = el("button", "boton", "Ver todos");
+      v.type = "button";
+      v.addEventListener("click", entrarVerTodos);
+      b.appendChild(v);
+    }
+    var s = el("button", "boton", "Salir");
+    s.type = "button";
+    s.addEventListener("click", salirCreador);
+    b.appendChild(s);
+  }
+
+  // ---------- Mensajes y sacudida ----------
+  function toast(texto) {
+    var t = $("toast");
+    t.textContent = texto;
+    t.classList.add("mostrar");
+    clearTimeout(temporizadorToast);
+    temporizadorToast = setTimeout(function () { t.classList.remove("mostrar"); }, 3200);
+  }
+  function sacudir(btn) {
+    btn.classList.remove("sacude");
+    void btn.offsetWidth;
+    btn.classList.add("sacude");
+    setTimeout(function () { btn.classList.remove("sacude"); }, 520);
+  }
+
+  function tocar(d, btn) {
+    var abierta = verTodos || d <= estado.hasta;
+    if (!abierta) {
+      sacudir(btn);
+      toast("Este día se abre el " + d + " de diciembre");
+      return;
+    }
+    if (!verTodos && !estado.dias[d]) {
+      sacudir(btn);
+      toast("Esta casilla todavía se está preparando con cariño");
+      return;
+    }
+    if (reducir) {
+      abrirVisor(d);
+    } else {
+      btn.classList.add("abriendo");
+      setTimeout(function () {
+        btn.classList.remove("abriendo");
+        abrirVisor(d);
+      }, 420);
+    }
+  }
+
+  // ---------- Ventana del día ----------
+  var visor = $("visor");
+
+  function listaNav() {
+    var l = [];
+    if (verTodos) {
+      for (var i = 1; i <= 31; i++) l.push(i);
+      return l;
+    }
+    Object.keys(estado.dias).forEach(function (k) {
+      var n = Number(k);
+      if (n <= estado.hasta) l.push(n);
+    });
+    l.sort(function (a, b) { return a - b; });
+    return l;
+  }
+
+  function abrirVisor(d) {
+    mostrarDia(d);
+    if (!visor.open) visor.showModal();
+  }
+
+  function mostrarDia(d) {
+    diaActual = d;
+    var x = verTodos ? todos[d] : estado.dias[d];
+    if (!x) x = { dia: d, tema: "", titulo: "", texto: "", foto: "", cancion: "" };
+    var c = $("contenido");
+    c.textContent = "";
+
+    c.appendChild(el("p", "numero", String(d)));
+    c.appendChild(el("p", "fecha", d + " de diciembre de " + ANIO));
+    if (x.tema) c.appendChild(el("span", "etiqueta", x.tema));
+    if (x.titulo) c.appendChild(el("h2", "titulo", x.titulo));
+
+    if (x.foto && /^https:\/\//i.test(x.foto)) {
+      var img = document.createElement("img");
+      img.className = "foto";
+      img.alt = "Foto del día " + d;
+      img.loading = "lazy";
+      img.referrerPolicy = "no-referrer";
+      img.onerror = function () { img.remove(); };
+      img.src = x.foto;
+      c.appendChild(img);
+    }
+
+    if (x.texto) c.appendChild(el("p", "texto", x.texto));
+    if (verTodos && !tiene(x)) {
+      c.appendChild(el("p", "texto vacio", "Este día todavía no tiene texto."));
+    }
+
+    if (x.cancion && /^https?:\/\//i.test(x.cancion)) {
+      var a = el("a", "cancion", "♪ Escuchar nuestra canción");
+      a.href = x.cancion;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      c.appendChild(a);
+    }
+
+    if (modoCreador && verTodos) {
+      var fila = el("div", "botones");
+      fila.style.justifyContent = "center";
+      var eb = el("button", "boton sec", "Editar este día");
+      eb.type = "button";
+      eb.addEventListener("click", function () {
+        visor.close();
+        mostrarEditor(d, "");
+      });
+      fila.appendChild(eb);
+      c.appendChild(fila);
+    }
+
+    c.scrollTop = 0;
+
+    if (!modoCreador) {
+      vistos[d] = true;
+      guardarVistos();
+      var cas = document.querySelector('.casilla[data-dia="' + d + '"]');
+      if (cas) cas.classList.add("vista");
+    }
+
+    var l = listaNav();
+    var i = l.indexOf(d);
+    var hayAnt = i > 0 || (i < 0 && l.some(function (n) { return n < d; }));
+    var haySig = (i >= 0 && i < l.length - 1) || (i < 0 && l.some(function (n) { return n > d; }));
+    $("ant").disabled = !hayAnt;
+    $("sig").disabled = !haySig;
+  }
+
+  function mover(delta) {
+    var l = listaNav();
+    var destino = null;
+    var i;
+    if (delta > 0) {
+      for (i = 0; i < l.length; i++) { if (l[i] > diaActual) { destino = l[i]; break; } }
+    } else {
+      for (i = l.length - 1; i >= 0; i--) { if (l[i] < diaActual) { destino = l[i]; break; } }
+    }
+    if (destino !== null) mostrarDia(destino);
+  }
+
+  $("ant").addEventListener("click", function () { mover(-1); });
+  $("sig").addEventListener("click", function () { mover(1); });
+  $("cerrar").addEventListener("click", function () { visor.close(); });
+  visor.addEventListener("click", function (e) { if (e.target === visor) visor.close(); });
+
+  document.addEventListener("keydown", function (e) {
+    if (!visor.open) return;
+    if (e.key === "ArrowLeft") mover(-1);
+    else if (e.key === "ArrowRight") mover(1);
+  });
+
+  var tx = 0, ty = 0;
+  visor.addEventListener("touchstart", function (e) {
+    tx = e.changedTouches[0].clientX;
+    ty = e.changedTouches[0].clientY;
+  }, { passive: true });
+  visor.addEventListener("touchend", function (e) {
+    var dx = e.changedTouches[0].clientX - tx;
+    var dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      mover(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  // ---------- MODO CREADOR ----------
+  var panel = $("panel");
+  var panelCont = $("panelCont");
+
+  function abrirPanel() { if (!panel.open) panel.showModal(); }
+  function limpiarPanel() { panelCont.textContent = ""; }
+  function guardarTodos(lista) {
+    todos = {};
+    (lista || []).forEach(function (x) { todos[x.dia] = x; });
+  }
+
+  function mostrarClave() {
+    limpiarPanel();
+    var f = document.createElement("form");
+    f.appendChild(el("h2", null, "Modo creador"));
+    f.appendChild(el("p", "ayuda", "Escribe tu código para entrar."));
+    var i = document.createElement("input");
+    i.type = "password";
+    i.className = "campo";
+    i.placeholder = "Código";
+    i.autocomplete = "off";
+    f.appendChild(i);
+    var m = el("p", "msg");
+    m.setAttribute("role", "alert");
+    f.appendChild(m);
+    var fila = el("div", "botones");
+    var ok = el("button", "boton", "Entrar");
+    ok.type = "submit";
+    var no = el("button", "boton sec", "Cancelar");
+    no.type = "button";
+    no.addEventListener("click", function () { panel.close(); });
+    fila.appendChild(ok);
+    fila.appendChild(no);
+    f.appendChild(fila);
+
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var c = i.value.trim();
+      if (!c) { m.textContent = "Escribe el código."; return; }
+      ok.disabled = true;
+      m.className = "msg";
+      m.textContent = "Revisando…";
+      post({ tipo: "adviento_todo", clave: c }).then(function (r) {
+        if (r && r.ok) {
+          claveCreador = c;
+          guardarTodos(r.dias);
+          modoCreador = true;
+          actualizarBanner();
+          if (verTodos) dibujar();
+          preguntarDia("");
+        } else {
+          m.textContent = (r && r.error) || "No se pudo entrar.";
+          ok.disabled = false;
+        }
+      }).catch(function () {
+        m.textContent = "No pude conectarme. Revisa tu internet.";
+        ok.disabled = false;
+      });
+    });
+
+    panelCont.appendChild(f);
+    abrirPanel();
+    setTimeout(function () { i.focus(); }, 60);
+  }
+
+  function preguntarDia(aviso) {
+    limpiarPanel();
+    var f = document.createElement("form");
+    f.appendChild(el("h2", null, "¿Qué día quieres editar?"));
+    if (aviso) {
+      var av = el("p", "msg bien", aviso);
+      f.appendChild(av);
+    }
+    var i = document.createElement("input");
+    i.type = "number";
+    i.min = "1";
+    i.max = "31";
+    i.step = "1";
+    i.className = "campo";
+    i.placeholder = "Número del 1 al 31";
+    f.appendChild(i);
+    var m = el("p", "msg");
+    m.setAttribute("role", "alert");
+    f.appendChild(m);
+    var fila = el("div", "botones");
+    var ok = el("button", "boton", "Continuar");
+    ok.type = "submit";
+    var vt = el("button", "boton sec", "Ver todos");
+    vt.type = "button";
+    vt.addEventListener("click", entrarVerTodos);
+    var sa = el("button", "boton sec", "Salir del modo creador");
+    sa.type = "button";
+    sa.addEventListener("click", salirCreador);
+    fila.appendChild(ok);
+    fila.appendChild(vt);
+    fila.appendChild(sa);
+    f.appendChild(fila);
+
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var d = Number(i.value);
+      if (!(d >= 1 && d <= 31) || d % 1 !== 0) {
+        m.textContent = "Escribe un número del 1 al 31.";
+        return;
+      }
+      mostrarEditor(d, "");
+    });
+
+    panelCont.appendChild(f);
+    abrirPanel();
+    setTimeout(function () { i.focus(); }, 60);
+  }
+
+  function entrarVerTodos() {
+    verTodos = true;
+    if (panel.open) panel.close();
+    dibujar();
+    window.scrollTo(0, 0);
+  }
+
+  function salirCreador() {
+    modoCreador = false;
+    verTodos = false;
+    claveCreador = "";
+    todos = {};
+    if (panel.open) panel.close();
+    if (visor.open) visor.close();
+    dibujar();
+    cargar();
+  }
+
+  function campo(etiqueta, input) {
+    var d = document.createElement("div");
+    d.appendChild(el("label", "etq", etiqueta));
+    d.appendChild(input);
+    return d;
+  }
+
+  function reducirFoto(archivo) {
+    return new Promise(function (ok, mal) {
+      var url = URL.createObjectURL(archivo);
+      var img = new Image();
+      img.onload = function () {
+        var max = 1000;
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var esc = Math.min(1, max / Math.max(w, h));
+        var c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(w * esc));
+        c.height = Math.max(1, Math.round(h * esc));
+        var g = c.getContext("2d");
+        g.fillStyle = "#ffffff";
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        ok(c.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        mal(new Error("No pude leer la foto."));
+      };
+      img.src = url;
+    });
+  }
+
+  function mostrarEditor(d, aviso) {
+    var x = todos[d] || { dia: d, tema: "", recomendacion: "", ejemplo: "", titulo: "", texto: "", foto: "", cancion: "" };
+    limpiarPanel();
+    var f = document.createElement("form");
+    f.appendChild(el("h2", null, "Día " + d + " · " + d + " de diciembre"));
+
+    var caja = el("div", "caja");
+    var p1 = el("p", null); p1.style.margin = "0 0 6px";
+    p1.appendChild(el("b", null, "Tema: ")); p1.appendChild(document.createTextNode(x.tema || ""));
+    var p2 = el("p", null); p2.style.margin = "0 0 6px";
+    p2.appendChild(el("b", null, "Recomendación: ")); p2.appendChild(document.createTextNode(x.recomendacion || ""));
+    var p3 = el("p", null); p3.style.margin = "0";
+    p3.appendChild(el("b", null, "Ejemplo: ")); p3.appendChild(document.createTextNode(x.ejemplo || ""));
+    caja.appendChild(p1); caja.appendChild(p2); caja.appendChild(p3);
+    f.appendChild(caja);
+
+    var inTitulo = document.createElement("input");
+    inTitulo.type = "text"; inTitulo.className = "campo"; inTitulo.maxLength = 200;
+    inTitulo.value = x.titulo || "";
+    f.appendChild(campo("Título", inTitulo));
+
+    var inTexto = document.createElement("textarea");
+    inTexto.className = "campo"; inTexto.maxLength = 5000;
+    inTexto.value = x.texto || "";
+    f.appendChild(campo("Texto", inTexto));
+
+    var inFoto = document.createElement("input");
+    inFoto.type = "file"; inFoto.accept = "image/*"; inFoto.className = "campo";
+    var cajaFoto = campo("Foto (opcional)", inFoto);
+    var chkQuitar = document.createElement("input");
+    chkQuitar.type = "checkbox";
+    if (x.foto && /^https:\/\//i.test(x.foto)) {
+      var prev = document.createElement("img");
+      prev.className = "previa";
+      prev.alt = "Foto actual";
+      prev.referrerPolicy = "no-referrer";
+      prev.onerror = function () { prev.remove(); };
+      prev.src = x.foto;
+      cajaFoto.appendChild(prev);
+      var lbl = el("label", "chk");
+      lbl.appendChild(chkQuitar);
+      lbl.appendChild(document.createTextNode("Quitar la foto actual"));
+      cajaFoto.appendChild(lbl);
+    }
+    f.appendChild(cajaFoto);
+
+    var inCancion = document.createElement("input");
+    inCancion.type = "text"; inCancion.className = "campo";
+    inCancion.placeholder = "https://...";
+    inCancion.value = x.cancion || "";
+    f.appendChild(campo("Enlace de la canción (opcional)", inCancion));
+
+    var inConf = document.createElement("input");
+    inConf.type = "password"; inConf.className = "campo"; inConf.autocomplete = "off";
+    inConf.placeholder = "Escribe el código otra vez";
+    f.appendChild(campo("Confirmar con el código", inConf));
+
+    var m = el("p", "msg", aviso || "");
+    m.setAttribute("role", "alert");
+    f.appendChild(m);
+
+    var fila = el("div", "botones");
+    var gu = el("button", "boton", "Guardar");
+    gu.type = "submit";
+    var vo = el("button", "boton sec", "Volver");
+    vo.type = "button";
+    vo.addEventListener("click", function () { preguntarDia(""); });
+    fila.appendChild(gu);
+    fila.appendChild(vo);
+    f.appendChild(fila);
+
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var conf = inConf.value.trim();
+      m.className = "msg";
+      if (!conf) { m.textContent = "Escribe el código para confirmar."; return; }
+      if (conf !== claveCreador) { m.textContent = "El código no coincide. No se guardó."; return; }
+      gu.disabled = true;
+      m.textContent = "Guardando… (si hay foto, puede tardar unos segundos)";
+
+      var archivo = inFoto.files && inFoto.files[0];
+      var promesaFoto = archivo ? reducirFoto(archivo) : Promise.resolve("");
+
+      promesaFoto.then(function (fotoB64) {
+        return post({
+          tipo: "adviento",
+          clave: claveCreador,
+          confirmar: conf,
+          dia: d,
+          titulo: inTitulo.value,
+          texto: inTexto.value,
+          foto: fotoB64,
+          cancion: inCancion.value,
+          quitarFoto: chkQuitar.checked
+        });
+      }).then(function (r) {
+        if (r && r.ok) {
+          var y = todos[d] || { dia: d, tema: x.tema, recomendacion: x.recomendacion, ejemplo: x.ejemplo };
+          y.titulo = inTitulo.value.trim();
+          y.texto = inTexto.value.trim();
+          y.cancion = inCancion.value.trim();
+          y.foto = r.foto || "";
+          todos[d] = y;
+          if (verTodos) dibujar();
+          preguntarDia("Día " + d + " guardado ✓");
+        } else {
+          m.textContent = (r && r.error) || "No se pudo guardar.";
+          gu.disabled = false;
+        }
+      }).catch(function (err) {
+        m.textContent = (err && err.message) ? err.message : "No pude conectarme. Revisa tu internet.";
+        gu.disabled = false;
+      });
+    });
+
+    panelCont.appendChild(f);
+    abrirPanel();
+  }
+
+  $("btnCreador").addEventListener("click", function () {
+    if (modoCreador) preguntarDia("");
+    else mostrarClave();
+  });
+
+  // ---------- Inicio y actualización automática ----------
+  $("reintentar").addEventListener("click", function () {
+    $("mensaje").textContent = "Cargando…";
+    cargar();
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && !modoCreador) cargar();
+  });
+  setInterval(function () {
+    if (!modoCreador) cargar();
+  }, 5 * 60 * 1000);
+
+  cargarVistos();
+  cargar();
+})();
+</script>
+</body>
+</html>
